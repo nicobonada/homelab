@@ -77,6 +77,7 @@
     docker-compose
     wget
     git
+    dix # nh os switch needs it to diff the closure on the remote
   ];
 
   services.qemuGuest.enable = true;
