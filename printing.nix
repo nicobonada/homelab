@@ -20,8 +20,15 @@
     defaultShared = true;
     browsing = true;
     listenAddresses = [ "*:631" ];
-    # Connected networks only. Does not name a subnet in git.
-    allowFrom = [ "@LOCAL" ];
+    # Connected networks plus the tailnet, so any seat can read job state
+    # with `lpstat -h homelab:631`. @LOCAL skips point-to-point links, so
+    # the Tailscale TUN needs naming separately: ranges only, never a host
+    # address (this repo is public).
+    allowFrom = [
+      "@LOCAL"
+      "100.64.0.0/10"
+      "fd7a:115c:a1e0::/48"
+    ];
     openFirewall = true;
     # Avahi would otherwise start cups-browsed, which would ingest
     # the printer's broken IPP advertisement.
