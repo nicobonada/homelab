@@ -8,7 +8,10 @@
   # and rejects jobs, so phones cannot print to the printer directly.
   # brlaser renders the page; the queue sends it to raw port 9100.
   # CUPS on this host advertises AirPrint / IPP Everywhere.
-  # mDNS name, not a DHCP address. This repo is public.
+  # Unicast name, not the printer's .local mDNS name: its mDNS responder
+  # stops answering in sleep, which stalled jobs until the printer woke
+  # on its own. Technitium resolves this name to the LAN address, which
+  # stays out of this public repo.
   services.printing = {
     enable = true;
     drivers = [ pkgs.brlaser ];
@@ -67,7 +70,7 @@
       {
         name = "HL-1210W";
         description = "Brother HL-1210W via homelab";
-        deviceUri = "socket://BRN0468749CBD60.local:9100";
+        deviceUri = "socket://printer.lab.bonada.ca:9100";
         model = "drv:///brlaser.drv/br1210.ppd";
         ppdOptions.PageSize = "A4";
       }
