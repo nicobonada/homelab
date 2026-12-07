@@ -2,7 +2,7 @@
   description = "NixOS configuration for the homelab VM";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+    nixpkgs.url = "https://channels.nixos.org/nixos-26.11/nixexprs.tar.zst";
     # Determinate Nix (same FlakeHub float as nix-config).
     determinate.url = "https://flakehub.com/f/DeterminateSystems/determinate/*";
     sops-nix = {
