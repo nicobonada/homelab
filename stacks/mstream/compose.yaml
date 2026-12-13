@@ -7,7 +7,7 @@
 # No env_file: nothing secret here (PUID/PGID/TZ are not credentials).
 services:
   mstream:
-    image: lscr.io/linuxserver/mstream:6.35.0
+    image: lscr.io/linuxserver/mstream:6.36.1
     container_name: mstream
     environment:
       # Music tree is nico:users 0775 (music-share-dirs). TZ: lab timezone.
