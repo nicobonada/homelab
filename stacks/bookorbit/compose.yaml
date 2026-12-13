@@ -47,7 +47,7 @@ services:
     restart: unless-stopped
 
   bookorbit-db:
-    image: pgvector/pgvector:pg18
+    image: pgvector/pgvector:pg19
     container_name: bookorbit-db
     environment:
       - POSTGRES_USER=bookorbit
