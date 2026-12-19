@@ -9,37 +9,14 @@ let
   beetsPath = "${shareRoot}/beets-state";
 in
 {
-  # NFSv4 reexport of virtiofs music trees. Seats mount this (nix-config
-  # music-nfs). fsid= is required because this is a virtiofs reexport.
-  # Do not export dump/.
-  services.nfs.server = {
-    enable = true;
-    # Do NOT set openFirewall (that is all interfaces).
-    exports = ''
-      /mnt/pve-backup/music *(rw,fsid=1,no_subtree_check,root_squash)
-      /mnt/pve-backup/beets-state *(rw,fsid=2,no_subtree_check,root_squash)
-    '';
-  };
-  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 2049 ];
-
-  # First enable: mountd can start before nfs-server writes etab.
-  systemd.services.nfs-mountd.serviceConfig = {
-    Restart = "on-failure";
-    RestartSec = "2s";
-  };
-
+  # Seats push their local libraries here over SSH/rsync (nix-config
+  # music-sync); Navidrome, Samba, and restic read this tree.
   # Folder roots after virtiofs is up (tmpfiles races nofail mounts).
-  # Trees are nico:users 0775 so NFS / Samba can share them.
+  # Trees are nico:users 0775 so SSH rsync / Samba can write/read them.
   systemd.services.music-share-dirs = {
     description = "Ensure music share paths on pve-backup";
-    wantedBy = [
-      "nfs-server.service"
-      "samba-smbd.service"
-    ];
-    before = [
-      "nfs-server.service"
-      "samba-smbd.service"
-    ];
+    wantedBy = [ "samba-smbd.service" ];
+    before = [ "samba-smbd.service" ];
     after = [ "local-fs.target" ];
     unitConfig.RequiresMountsFor = [ shareRoot ];
     serviceConfig = {

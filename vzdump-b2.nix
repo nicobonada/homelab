@@ -52,8 +52,8 @@ in
   # PVE virtio-fs share of host /mnt/backup (T7).
   # Trees on the share (keep isolated):
   #   dump/        — Proxmox vzdumps (this module; rclone → B2)
-  #   music/       — library (NFS + Samba; restic in music-backup.nix)
-  #   beets-state/ — beets DB/pickle (restic in music-backup.nix)
+  #   music/       — library (seat rsync + Samba; restic in music-backup.nix)
+  #   beets-state/ — synced beets DB/pickle (restic in music-backup.nix)
   # rclone still only touches dump/.
   fileSystems.${mountPoint} = {
     device = virtiofsTag;
