@@ -17,6 +17,7 @@
     ./technitium.nix
     ./caddy-firewall.nix
     ./atticd.nix
+    ./acme.nix
   ];
 
   boot.loader.systemd-boot.enable = true;
