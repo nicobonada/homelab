@@ -2,11 +2,13 @@
 
 HTTPS reverse proxy for Compose UIs (Caddy local CA). OpenTelemetry traces
 go to Honeycomb. **Not** on the public internet. Tailscale Serve stays as-is.
+The one exception is `aven.lab.bonada.ca`: publicly trusted Let's Encrypt
+cert (below), still reached over the tailnet.
 
 | Listen               | Purpose                                                                      |
 |----------------------|------------------------------------------------------------------------------|
 | host `:80`           | HTTP → HTTPS redirect (published 0.0.0.0)                                    |
-| host `:443`          | TLS (`local_certs`), TCP + UDP                                               |
+| host `:443`          | TLS (`local_certs`; aven: Let's Encrypt), TCP + UDP                          |
 | `:2019` in-container | Admin API (Homepage widget). Shared `monitoring_default` only; not published. |
 
 NixOS `caddy-firewall.nix` keeps host 80/443 on `tailscale0` (DOCKER-USER).
@@ -23,7 +25,7 @@ container running with empty `Networks`.
 | `https://books.lab.bonada.ca` | BookOrbit (`BOOKORBIT_PORT`, default 6060) |
 | `https://music.lab.bonada.ca` | Navidrome (Subsonic, `:3040`) |
 | `https://dns.lab.bonada.ca` | Technitium `:5380` |
-| `https://aven.lab.bonada.ca` | Aven sync (compose DNS `aven-sync:3746`) |
+| `https://aven.lab.bonada.ca` | Aven sync (compose DNS `aven-sync:3746`); Let's Encrypt cert |
 | `https://pve.lab.bonada.ca` | Proxmox (`PVE_UPSTREAM`, usually `:8006`) |
 | `https://cache.lab.bonada.ca` | Attic (`host.docker.internal:8080`) |
 
@@ -48,6 +50,32 @@ If the lab PKI is recreated, replace `nixos/common/caddy-lab-root.crt` from:
 ssh homelab -- docker exec caddy cat /data/caddy/pki/authorities/local/root.crt
 ```
 
+## Aven exception: Let's Encrypt
+
+`aven.lab.bonada.ca` is the only host not on the local CA. NixOS
+`security.acme` (`acme.nix` in the repo root) obtains and renews its
+cert with Let's Encrypt via DNS-01 (Cloudflare / lego); no inbound
+port is opened for the challenge. The cert lands in
+`/var/lib/acme/aven.lab.bonada.ca/` on the lab and is mounted
+read-only into the caddy container at `/acme-aven` (compose.yaml);
+the aven site block in the Caddyfile points `tls` at
+`/acme-aven/fullchain.pem` + `/acme-aven/key.pem`. Seats need no lab
+CA trust for aven.
+
+Credentials are a host sops secret, not the 1Password compose env:
+`cloudflare/dns_token` in `secrets/cloudflare.yaml`, rendered by the
+`cloudflare.env` sops template (owner `acme`) as
+`CLOUDFLARE_DNS_API_TOKEN` for lego. The committed file is a
+`CHANGE_ME` placeholder — put the real token in with `sops` from the
+workstation devShell. The token must be scoped to the `bonada.ca`
+zone with **DNS Edit** and **Zone Read**.
+
+Renewal is automatic: the `security.acme` timer renews before expiry
+and its `postRun` reloads the running caddy container
+(`docker exec caddy caddy reload --config /etc/caddy/Caddyfile`,
+tolerant of the container being down). Rotating the token is just a
+sops edit + switch; the next renewal picks it up.
+
 ## Secrets
 
 Add to 1Password Environment **Homelab** (see `.env.example`):
@@ -65,4 +93,5 @@ cd ~/src/homelab
 
 ## Later
 
-Move this Caddyfile to NixOS + public ACME when the domain is on the internet.
+Move the rest of this Caddyfile to NixOS + public ACME when the domain
+is on the internet (aven, above, already is).

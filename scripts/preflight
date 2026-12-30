@@ -35,7 +35,7 @@ nix eval --raw '.#nixosConfigurations.homelab.config.system.build.toplevel.drvPa
 # Cheap, no Docker daemon. CI --eval must catch a broken compose.yaml
 # or Caddyfile; Protect main only runs this script.
 log "parse compose + homepage YAML; validate Caddyfile"
-nix shell --inputs-from . nixpkgs#yq-go nixpkgs#caddy -c bash -euo pipefail -c '
+nix shell --inputs-from . nixpkgs#yq-go nixpkgs#caddy nixpkgs#openssl -c bash -euo pipefail -c '
   shopt -s nullglob
   files=(stacks/*/compose.yaml stacks/homepage/config/*.yaml)
   (( ${#files[@]} > 0 )) || { echo "preflight: FAIL: no YAML stacks" >&2; exit 1; }
@@ -45,8 +45,19 @@ nix shell --inputs-from . nixpkgs#yq-go nixpkgs#caddy -c bash -euo pipefail -c '
   # PVE_UPSTREAM is required by the Caddyfile; dummy is syntax-only.
   export PVE_UPSTREAM="${PVE_UPSTREAM:-https://127.0.0.1:8006}"
   export BOOKLORE_PORT="${BOOKLORE_PORT:-6060}"
+  # aven uses a manual cert mounted at /acme-aven on the lab;
+  # validate loads cert files, so point a temp copy at a dummy
+  # self-signed cert instead of failing where the mount is absent.
+  tmpdir=$(mktemp -d)
+  trap "rm -rf $tmpdir" EXIT
+  openssl req -x509 -newkey rsa:2048 -nodes \
+    -keyout "$tmpdir/key.pem" -out "$tmpdir/fullchain.pem" \
+    -days 1 -subj "/CN=aven.lab.bonada.ca" >/dev/null 2>&1
+  sed -e "s|/acme-aven/fullchain.pem|$tmpdir/fullchain.pem|g" \
+      -e "s|/acme-aven/key.pem|$tmpdir/key.pem|g" \
+      stacks/caddy/Caddyfile >"$tmpdir/Caddyfile"
   if ! caddy_out=$(caddy validate --adapter caddyfile \
-       --config stacks/caddy/Caddyfile 2>&1); then
+       --config "$tmpdir/Caddyfile" 2>&1); then
     printf "%s\n" "$caddy_out" >&2
     exit 1
   fi
