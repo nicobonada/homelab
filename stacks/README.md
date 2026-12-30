@@ -13,6 +13,8 @@ root; this directory is **apps only** and is deployed separately.
 | `monitoring/` | Glances + Gatus + Honeycomb hostmetrics |
 | `caddy/` | HTTP front door + Honeycomb traces (tailnet only) |
 | `aven-sync/` | Aven E2E task sync |
+| `aven-replica/` | Headless Aven replica read by the alerts timer |
+| `ntfy/` | Push notifications for Aven alerts (`aven-alerts.nix`) |
 
 Each stack has `compose.yaml`. Deploy secrets live in the 1Password Environment
 **Homelab** (not in this public tree). Example key lists remain as `*.env.example`
@@ -37,8 +39,8 @@ cd ~/src/homelab
 ```
 
 `--all` starts with monitoring (homepage and caddy join
-`monitoring_default`), then the apps, then caddy, then aven-sync
-(joins `caddy_default`).
+`monitoring_default`), then the apps, then caddy, then ntfy and
+aven-sync (join `caddy_default`) and aven-replica.
 
 Default remote: the repo devShell sets `DOCKER_HOST=ssh://nico@homelab` (override if needed).
 

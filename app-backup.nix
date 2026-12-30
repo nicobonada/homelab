@@ -14,6 +14,8 @@ let
   papraData = "/home/nico/papra/app-data";
   caddyData = "/home/nico/caddy/data";
   avenData = "/home/nico/aven-sync";
+  avenReplicaData = "/home/nico/aven-replica";
+  ntfyData = "/home/nico/ntfy";
   # Navidrome state: DB (play counts, favorites), smart playlists, cache.
   navidromeData = "/home/nico/navidrome/data";
 
@@ -86,6 +88,8 @@ let
       add_path ${lib.escapeShellArg papraData}
       add_path ${lib.escapeShellArg caddyData}
       add_path ${lib.escapeShellArg avenData}
+      add_path ${lib.escapeShellArg avenReplicaData}
+      add_path ${lib.escapeShellArg ntfyData}
       add_path ${lib.escapeShellArg navidromeData}
 
       if [[ ''${#backup_paths[@]} -eq 0 ]]; then
@@ -150,11 +154,18 @@ in
     pkgs.restic
   ];
 
-  # Bind target for aven-sync. The image runs as distroless nonroot
-  # (uid 65532). tmpfiles `d` resets mode/owner on every switch, so
-  # this must match the container or the bind is unreadable.
+  # Bind targets for aven-sync and the aven replica. Both images run as
+  # distroless nonroot (uid 65532, verified in the ghcr config User).
+  # tmpfiles `d` resets mode/owner on every switch, so this must match
+  # the container or the bind is unreadable. deploy-containers syncs
+  # their config files in via sudo rsync for the same reason (the ssh
+  # user cannot write into a 0700 container-owned dir).
+  # ntfy is the opposite case: the official image sets no User, so it
+  # runs as root (0) and its bind dir must be root-owned.
   systemd.tmpfiles.rules = [
     "d ${avenData} 0700 65532 65532 -"
+    "d ${avenReplicaData} 0700 65532 65532 -"
+    "d ${ntfyData} 0700 0 0 -"
   ];
 
   sops = {

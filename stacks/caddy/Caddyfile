@@ -14,7 +14,7 @@
 	admin :2019
 }
 
-dashboard.lab.bonada.ca, status.lab.bonada.ca, docs.lab.bonada.ca, books.lab.bonada.ca, music.lab.bonada.ca, dns.lab.bonada.ca, aven.lab.bonada.ca, pve.lab.bonada.ca, cache.lab.bonada.ca {
+dashboard.lab.bonada.ca, status.lab.bonada.ca, docs.lab.bonada.ca, books.lab.bonada.ca, music.lab.bonada.ca, dns.lab.bonada.ca, aven.lab.bonada.ca, ntfy.lab.bonada.ca, pve.lab.bonada.ca, cache.lab.bonada.ca {
 	tls /acme-wildcard/fullchain.pem /acme-wildcard/key.pem
 	tracing {
 		span caddy
@@ -54,6 +54,15 @@ dashboard.lab.bonada.ca, status.lab.bonada.ca, docs.lab.bonada.ca, books.lab.bon
 	@aven host aven.lab.bonada.ca
 	handle @aven {
 		reverse_proxy aven-sync:3746
+	}
+
+	# ntfy subscribers hold long-lived streaming/websocket connections;
+	# flush_interval -1 like @cache so messages are not buffered.
+	@ntfy host ntfy.lab.bonada.ca
+	handle @ntfy {
+		reverse_proxy ntfy:80 {
+			flush_interval -1
+		}
 	}
 
 	# Hypervisor is not on this VM. Upstream URL stays in Homelab env (private).

@@ -1,0 +1,28 @@
+# Self-hosted ntfy push server for the aven-alerts timer (aven-alerts.nix).
+# Tag verified via the Docker Hub registry API (current v2.41.0 at pin time);
+# bump deliberately, not via :latest.
+# No host ports and no ntfy user auth in v1: Caddy reaches this on
+# caddy_default as ntfy:80, and the topic name itself is the capability
+# (long random topic, tailnet-only reachability). Hardening path if that
+# ever stops being enough: enable auth in server.yml (auth-file below is
+# already reserved), set auth-default-access: deny-all, and publish with a
+# token / ACLs per topic. See README.md.
+# Data (cache.db, auth.db) is a host bind so app-backup restic can see it.
+# server.yml is rsync'd by scripts/deploy-containers to the host bind below
+# and mounted read-only at the image's default config path.
+services:
+  ntfy:
+    image: binwiederhier/ntfy:v2.41.0
+    container_name: ntfy
+    restart: unless-stopped
+    command: ["serve"]
+    volumes:
+      - /home/nico/ntfy:/var/lib/ntfy
+      - /home/nico/ntfy/server.yml:/etc/ntfy/server.yml:ro
+    networks:
+      - default
+      - caddy
+networks:
+  caddy:
+    external: true
+    name: caddy_default

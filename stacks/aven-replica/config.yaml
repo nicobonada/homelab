@@ -1,0 +1,11 @@
+# Aven replica client config. Synced by scripts/deploy-containers to
+# /home/nico/aven-replica/config/aven/config.yaml on the lab
+# (XDG_CONFIG_HOME=/data/config in compose.yaml).
+# Sync on, on a short interval, so the replica DB the alerts timer reads
+# stays fresh. Reminders off: no notification server in the container;
+# aven-alerts.nix publishes to ntfy instead.
+sync:
+  enabled: true
+  interval_seconds: 30
+reminders:
+  enabled: false

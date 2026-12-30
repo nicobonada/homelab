@@ -1,0 +1,29 @@
+# Headless Aven replica on the lab: a second synced device (own DB/keys,
+# joined manually after first deploy — see aven-alerts.nix) so task alerts
+# can fire while every seat is off. Distinct from aven-sync, which is the
+# sync *server* the daemon syncs against.
+# Tag 0.1.61 verified in the GHCR tag list and matches the desktop pin;
+# bump deliberately. Image User is 65532:65532 (distroless nonroot, like
+# aven-sync), so /data must be owned by 65532 (app-backup.nix tmpfiles).
+# No host/caddy ports: the daemon syncs out via https://aven.lab.bonada.ca
+# (hairpin through host Caddy). Alerts are script-driven (aven-alerts.nix
+# reads this DB via docker exec), so reminders stay disabled in config.yaml
+# — the container has no notification server.
+# DB + keys are a host bind so app-backup restic can see them.
+services:
+  aven-replica:
+    image: ghcr.io/raine/aven:0.1.61
+    container_name: aven-replica
+    restart: unless-stopped
+    stop_grace_period: 15s
+    volumes:
+      - /home/nico/aven-replica:/data
+    environment:
+      HOME: /data
+      XDG_CONFIG_HOME: /data/config
+      # Aven resolves its config dir as $HOME/.config/aven and ignores a
+      # divergent XDG_CONFIG_HOME (doctor showed /data/.config/aven/...
+      # "using defaults", sync off). AVEN_CONFIG_DIR is authoritative:
+      # it points at the synced config under /data/config/aven.
+      AVEN_CONFIG_DIR: /data/config/aven
+    command: ["--db", "/data/db.sqlite", "daemon"]

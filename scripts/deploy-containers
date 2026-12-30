@@ -172,6 +172,24 @@ sync_remote_paths() {
       # A default rsync replace leaves the running container on the old file.
       rsync -az --inplace "$STACKS/caddy/Caddyfile" "$host:/home/nico/caddy/Caddyfile"
       ;;
+    ntfy)
+      # Bind dir is root-owned 0700 (ntfy image runs as root; tmpfiles in
+      # app-backup.nix), so the ssh user cannot write server.yml into it:
+      # mkdir and the receiving rsync run via passwordless sudo (-n).
+      ssh -o BatchMode=yes "$host" "sudo -n mkdir -p /home/nico/ntfy"
+      rsync -az --inplace --rsync-path='sudo -n rsync' \
+        "$STACKS/ntfy/server.yml" "$host:/home/nico/ntfy/server.yml"
+      ;;
+    aven-replica)
+      # Same ownership trap, mirrored: bind dir is 65532-owned 0700 (aven
+      # image user; tmpfiles in app-backup.nix). The daemon must own the
+      # config dirs (keys may land there on join), so chown them and the
+      # synced file to 65532 after a sudo rsync.
+      ssh -o BatchMode=yes "$host" "sudo -n mkdir -p /home/nico/aven-replica/config/aven && sudo -n chown 65532:65532 /home/nico/aven-replica /home/nico/aven-replica/config /home/nico/aven-replica/config/aven"
+      rsync -az --inplace --rsync-path='sudo -n rsync' \
+        "$STACKS/aven-replica/config.yaml" "$host:/home/nico/aven-replica/config/aven/config.yaml"
+      ssh -o BatchMode=yes "$host" "sudo -n chown 65532:65532 /home/nico/aven-replica/config/aven/config.yaml"
+      ;;
   esac
 }
 
@@ -216,8 +234,8 @@ shift
 
 if [[ $target == --all ]]; then
   # monitoring first: homepage and caddy join external monitoring_default.
-  # caddy before aven-sync: aven joins external caddy_default.
-  preferred=(monitoring bookorbit papra homepage caddy aven-sync)
+  # caddy before ntfy/aven-replica/aven-sync: they join external caddy_default.
+  preferred=(monitoring bookorbit papra homepage caddy ntfy aven-replica aven-sync)
   for s in "${preferred[@]}"; do
     [[ -f $STACKS/$s/compose.yaml ]] || continue
     up_one "$s" "$@"

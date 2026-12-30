@@ -1,0 +1,10 @@
+# ntfy server config. Synced to /home/nico/ntfy/server.yml on the lab by
+# scripts/deploy-containers and mounted at /etc/ntfy/server.yml.
+# v1: no user auth (see compose.yaml / README.md for the tradeoff and the
+# hardening path). Topic names act as capabilities.
+base-url: "https://ntfy.lab.bonada.ca"
+listen-http: ":80"
+cache-file: "/var/lib/ntfy/cache.db"
+auth-file: "/var/lib/ntfy/auth.db"
+# upstream-base-url intentionally unset: do not forward to (or fall back
+# to) the public ntfy.sh server.

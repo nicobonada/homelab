@@ -83,6 +83,17 @@ endpoints:
       - "[STATUS] == 404"
       - "[BODY] == pat(*not-found*)"
 
+  # ntfy web app. Hairpin through Caddy like aven; GET / is the web UI.
+  - name: ntfy
+    group: lab
+    url: https://ntfy.lab.bonada.ca/
+    interval: 60s
+    client:
+      insecure: true
+    conditions:
+      - "[CONNECTED] == true"
+      - "[STATUS] == 200"
+
   # Co-located: GATUS_URL_GLANCES should be http://glances:61208 (compose DNS).
   # host.docker.internal:61208 hairpins poorly and times out from this container.
   - name: glances

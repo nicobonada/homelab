@@ -18,6 +18,7 @@
     ./caddy-firewall.nix
     ./atticd.nix
     ./acme.nix
+    ./aven-alerts.nix
   ];
 
   boot.loader.systemd-boot.enable = true;

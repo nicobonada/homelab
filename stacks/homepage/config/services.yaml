@@ -97,6 +97,15 @@
         container: aven-sync
         showStats: true
 
+    - Ntfy:
+        icon: si-ntfy
+        href: https://ntfy.lab.bonada.ca
+        description: Push notifications (Aven alerts)
+        siteMonitor: https://ntfy.lab.bonada.ca/
+        server: local
+        container: ntfy
+        showStats: true
+
     - Homepage:
         icon: homepage.png
         href: https://dashboard.lab.bonada.ca
