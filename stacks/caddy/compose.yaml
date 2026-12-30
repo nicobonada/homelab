@@ -27,8 +27,8 @@ services:
       - /home/nico/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       # Persist local CA so the cert does not rotate on every recreate.
       - /home/nico/caddy/data:/data
-      # Let's Encrypt cert for aven only (NixOS security.acme, DNS-01).
-      - /var/lib/acme/aven.lab.bonada.ca:/acme-aven:ro
+      # Let's Encrypt wildcard cert for *.lab.bonada.ca (NixOS security.acme, DNS-01).
+      - /var/lib/acme/lab.bonada.ca:/acme-wildcard:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks:

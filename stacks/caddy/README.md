@@ -1,14 +1,14 @@
 # Caddy (lab front door)
 
-HTTPS reverse proxy for Compose UIs (Caddy local CA). OpenTelemetry traces
-go to Honeycomb. **Not** on the public internet. Tailscale Serve stays as-is.
-The one exception is `aven.lab.bonada.ca`: publicly trusted Let's Encrypt
-cert (below), still reached over the tailnet.
+HTTPS reverse proxy for Compose UIs. OpenTelemetry traces go to
+Honeycomb. **Not** on the public internet. Tailscale Serve stays as-is.
+All `*.lab.bonada.ca` hosts use one publicly trusted Let's Encrypt
+wildcard cert (below), still reached over the tailnet.
 
 | Listen               | Purpose                                                                      |
 |----------------------|------------------------------------------------------------------------------|
 | host `:80`           | HTTP → HTTPS redirect (published 0.0.0.0)                                    |
-| host `:443`          | TLS (`local_certs`; aven: Let's Encrypt), TCP + UDP                          |
+| host `:443`          | TLS (Let's Encrypt wildcard; `local_certs` fallback), TCP + UDP              |
 | `:2019` in-container | Admin API (Homepage widget). Shared `monitoring_default` only; not published. |
 
 NixOS `caddy-firewall.nix` keeps host 80/443 on `tailscale0` (DOCKER-USER).
@@ -25,7 +25,7 @@ container running with empty `Networks`.
 | `https://books.lab.bonada.ca` | BookOrbit (`BOOKORBIT_PORT`, default 6060) |
 | `https://music.lab.bonada.ca` | Navidrome (Subsonic, `:3040`) |
 | `https://dns.lab.bonada.ca` | Technitium `:5380` |
-| `https://aven.lab.bonada.ca` | Aven sync (compose DNS `aven-sync:3746`); Let's Encrypt cert |
+| `https://aven.lab.bonada.ca` | Aven sync (compose DNS `aven-sync:3746`)                         |
 | `https://pve.lab.bonada.ca` | Proxmox (`PVE_UPSTREAM`, usually `:8006`) |
 | `https://cache.lab.bonada.ca` | Attic (`host.docker.internal:8080`) |
 
@@ -38,11 +38,16 @@ do not route those scrapes through Caddy. The Caddy card itself talks to
 `http://caddy:2019` on `monitoring_default` (admin API; no auth — keep it
 off the host publish list).
 
-## Trust the local CA
+## Trust
 
-Seats trust Caddy’s CA from nix-config (`nixos/common/lab-ca.nix`): system
-bundle plus a Brave managed policy. Switch OS on the seat; fully quit Brave
-so the policy loads.
+All `*.lab.bonada.ca` hosts now serve one Let's Encrypt wildcard cert
+via DNS-01 (below), so seats no longer need lab-CA trust for these
+hosts. Caddy's local CA is retained in `/data` as fallback: the global
+`local_certs` in the Caddyfile still covers any other name.
+
+Seats previously trusted Caddy’s CA from nix-config
+(`nixos/common/lab-ca.nix`): system bundle plus a Brave managed
+policy. That trust is no longer required for these hosts.
 
 If the lab PKI is recreated, replace `nixos/common/caddy-lab-root.crt` from:
 
@@ -50,17 +55,17 @@ If the lab PKI is recreated, replace `nixos/common/caddy-lab-root.crt` from:
 ssh homelab -- docker exec caddy cat /data/caddy/pki/authorities/local/root.crt
 ```
 
-## Aven exception: Let's Encrypt
+## Let's Encrypt wildcard
 
-`aven.lab.bonada.ca` is the only host not on the local CA. NixOS
-`security.acme` (`acme.nix` in the repo root) obtains and renews its
-cert with Let's Encrypt via DNS-01 (Cloudflare / lego); no inbound
-port is opened for the challenge. The cert lands in
-`/var/lib/acme/aven.lab.bonada.ca/` on the lab and is mounted
-read-only into the caddy container at `/acme-aven` (compose.yaml);
-the aven site block in the Caddyfile points `tls` at
-`/acme-aven/fullchain.pem` + `/acme-aven/key.pem`. Seats need no lab
-CA trust for aven.
+NixOS `security.acme` (`acme.nix` in the repo root) obtains and renews
+one wildcard cert for `*.lab.bonada.ca` with Let's Encrypt via DNS-01
+(Cloudflare / lego); no inbound port is opened for the challenge. The
+cert name is `lab.bonada.ca` with `domain = "*.lab.bonada.ca"` (the
+name cannot contain `*`), so it lands in `/var/lib/acme/lab.bonada.ca/`
+on the lab and is mounted read-only into the caddy container at
+`/acme-wildcard` (compose.yaml); the common site block in the
+Caddyfile points `tls` at `/acme-wildcard/fullchain.pem` +
+`/acme-wildcard/key.pem`.
 
 Credentials are a host sops secret, not the 1Password compose env:
 `cloudflare/dns_token` in `secrets/cloudflare.yaml`, rendered by the
@@ -93,5 +98,5 @@ cd ~/src/homelab
 
 ## Later
 
-Move the rest of this Caddyfile to NixOS + public ACME when the domain
-is on the internet (aven, above, already is).
+Move the rest of this Caddyfile to NixOS when the domain
+is on the internet (the wildcard cert, above, already is public).

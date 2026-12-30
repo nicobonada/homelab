@@ -5,13 +5,15 @@
   ...
 }:
 {
-  # Publicly trusted cert for aven.lab.bonada.ca only (DNS-01 via
-  # Cloudflare). Every other *.lab.bonada.ca host keeps Caddy's
-  # local CA; see stacks/caddy/Caddyfile + README.
+  # One publicly trusted wildcard cert for *.lab.bonada.ca (DNS-01
+  # via Cloudflare). The cert name cannot contain "*"; the directory
+  # is /var/lib/acme/lab.bonada.ca (module default
+  # "/var/lib/acme/${name}"). See stacks/caddy/Caddyfile + README.
   security.acme = {
     acceptTerms = true;
     defaults.email = "hostmaster@bonada.ca";
-    certs."aven.lab.bonada.ca" = {
+    certs."lab.bonada.ca" = {
+      domain = "*.lab.bonada.ca";
       # Internal Technitium resolver returns SOA for
       # lab.bonada.ca, but the Cloudflare zone is bonada.ca;
       # lego's SOA walk must use public DNS to find that zone.

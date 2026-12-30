@@ -1,6 +1,7 @@
-# Tailnet HTTPS with Caddy's local CA (aven.lab.bonada.ca excepted:
-# Let's Encrypt, see its site block below). Trust the CA once on each
-# seat (see README) or the browser will warn.
+# Tailnet HTTPS with one Let's Encrypt wildcard cert for
+# *.lab.bonada.ca (NixOS security.acme, DNS-01, mounted at
+# /acme-wildcard; see the common site block below). Caddy's local
+# CA (global local_certs) remains as fallback for any other names.
 #
 # How a name works: Technitium A → this host. Browser hits :443 with Host:
 # foo.lab.bonada.ca. Caddy matches @foo and reverse_proxies to the real
@@ -13,7 +14,8 @@
 	admin :2019
 }
 
-dashboard.lab.bonada.ca, status.lab.bonada.ca, docs.lab.bonada.ca, books.lab.bonada.ca, music.lab.bonada.ca, dns.lab.bonada.ca, pve.lab.bonada.ca, cache.lab.bonada.ca {
+dashboard.lab.bonada.ca, status.lab.bonada.ca, docs.lab.bonada.ca, books.lab.bonada.ca, music.lab.bonada.ca, dns.lab.bonada.ca, aven.lab.bonada.ca, pve.lab.bonada.ca, cache.lab.bonada.ca {
+	tls /acme-wildcard/fullchain.pem /acme-wildcard/key.pem
 	tracing {
 		span caddy
 	}
@@ -47,6 +49,11 @@ dashboard.lab.bonada.ca, status.lab.bonada.ca, docs.lab.bonada.ca, books.lab.bon
 	@dns host dns.lab.bonada.ca
 	handle @dns {
 		reverse_proxy host.docker.internal:5380
+	}
+
+	@aven host aven.lab.bonada.ca
+	handle @aven {
+		reverse_proxy aven-sync:3746
 	}
 
 	# Hypervisor is not on this VM. Upstream URL stays in Homelab env (private).
@@ -90,15 +97,4 @@ dashboard.lab.bonada.ca, status.lab.bonada.ca, docs.lab.bonada.ca, books.lab.bon
 	handle {
 		respond "caddy: unknown host" 404
 	}
-}
-
-# aven is the one exception: publicly trusted Let's Encrypt cert via
-# NixOS security.acme (DNS-01, Cloudflare), mounted read-only from
-# /var/lib/acme/aven.lab.bonada.ca; all other hosts keep local_certs.
-aven.lab.bonada.ca {
-	tls /acme-aven/fullchain.pem /acme-aven/key.pem
-	tracing {
-		span caddy
-	}
-	reverse_proxy aven-sync:3746
 }
